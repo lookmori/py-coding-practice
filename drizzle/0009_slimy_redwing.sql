@@ -1,0 +1,1 @@
+ALTER TABLE "exercises" ADD COLUMN "batch_title" text DEFAULT '' NOT NULL;
