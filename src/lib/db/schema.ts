@@ -97,6 +97,26 @@ export const submissions = pgTable("submissions", {
   reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
 }, (table) => [index("submissions_student_idx").on(table.studentId, table.submittedAt), index("submissions_review_idx").on(table.state, table.submittedAt)]);
 
+export const wrongBookRounds = pgTable("wrong_book_rounds", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  studentId: uuid("student_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  shareCode: text("share_code").notNull(),
+  assignmentIds: jsonb("assignment_ids").$type<string[]>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [uniqueIndex("wrong_book_rounds_share_code_unique").on(table.shareCode), index("wrong_book_rounds_student_idx").on(table.studentId, table.createdAt)]);
+
+export const wrongBookAttempts = pgTable("wrong_book_attempts", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  roundId: uuid("round_id").notNull().references(() => wrongBookRounds.id, { onDelete: "cascade" }),
+  assignmentId: uuid("assignment_id").notNull().references(() => practiceAssignments.id, { onDelete: "cascade" }),
+  studentId: uuid("student_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  code: text("code").notNull(),
+  state: submissionState("state").notNull().default("ai_review"),
+  aiCorrectness: integer("ai_correctness"),
+  aiAnalysis: text("ai_analysis"),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [uniqueIndex("wrong_book_attempt_round_assignment_unique").on(table.roundId, table.assignmentId), index("wrong_book_attempt_student_idx").on(table.studentId, table.submittedAt)]);
+
 export const submissionComments = pgTable("submission_comments", {
   id: uuid("id").defaultRandom().primaryKey(),
   submissionId: uuid("submission_id").notNull().references(() => submissions.id),

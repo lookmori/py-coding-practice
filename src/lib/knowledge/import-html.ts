@@ -13,3 +13,14 @@ export function prepareImportedKnowledgeHtml(input: string) {
   }
   return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">${importCsp}</head><body>${html}</body></html>`;
 }
+
+/** In srcDoc, a bare #fragment resolves against the parent page URL. Keep it inside the iframe. */
+export function prepareKnowledgeFrameHtml(input: string) {
+  return input.replace(/<a\b[^>]*>/gi, (tag) => {
+    const quoted = tag.replace(/(\s+href\s*=\s*)(["'])\s*#([^"']*)\2/i, (_match, prefix: string, quote: string, fragment: string) => `${prefix}${quote}about:srcdoc#${fragment}${quote}`);
+    const fixed = quoted === tag
+      ? tag.replace(/(\s+href\s*=\s*)#([^\s>]+)/i, (_match, prefix: string, fragment: string) => `${prefix}"about:srcdoc#${fragment}"`)
+      : quoted;
+    return fixed === tag ? tag : fixed.replace(/\s+target\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "");
+  });
+}
